@@ -1,44 +1,187 @@
-<p>
-<strong><h2>Snavigation</h2></strong>
-一个简约的起始页
-</p>
+# Snavigation（优化版）
 
-![Snavigation.png](https://s2.loli.net/2022/07/15/FE6U2BJCynHDep8.jpg)
+基于 [imsyy/SNav](https://github.com/imsyy/SNav) `dev` 分支（v2.0.0 beta 5）整理的可运行版本：一个简约、纯前端、可自建的浏览器起始页 / 个人导航站。打开即是时钟 + 搜索框，右键唤出快捷方式面板，配置全部存在浏览器本地，无需后端与数据库。
 
->尚未完成
+在原项目基础上修复了若干已失效的功能点，并做了工程现代化与体验细节打磨。遵循上游 **GPL-3.0** 许可。
 
-### Demo
->由于 CDN 缓存原因，查看最新效果可能需要 `Ctrl` + `F5` 强制刷新浏览器缓存
+---
 
-- [Snavigation](https://snavigation.vercel.app/)
+## 一、效果展示
 
-### 功能
+### 1. 首页
 
-- [x] 载入动画
-- [x] 搜索引擎切换
-- [x] 时间及天气显示
-- [x] 快捷方式自定义
-- [x] 网站背景自定义
-- [x] 数据备份及恢复
-- [x] 移动端适配
-* [ ] 还没想好呢
+![首页效果](docs/screenshots/01-home.png)
 
-### 插件
+默认显秒 + 显示农历，日期与星期一并展示；搜索框左侧为当前搜索引擎（默认百度），右侧为搜索按钮；壁纸从本地图库随机挑选，带遮罩与可调模糊；右下角为页脚（站点名 / 年份 / 作者 / 关于）。
 
-* [iziToast](https://izitoast.marcelodolza.com/)
-* [Iconfont](https://www.iconfont.cn/)
-* [jQuery](https://jquery.com/)
+### 2. 捷径面板（页面上右键唤出）
 
-### API
+![捷径面板](docs/screenshots/02-shortcuts.png)
 
-* [小歪 API](https://api.ixiaowai.cn/)
-* [天气 API](https://www.tianqiapi.com/)
+快捷方式网格自适应列数，支持添加 / 编辑 / 删除（右键单项）；左下角「下载 / 上传」可把捷径导出为 HTML 书签文件，或从书签文件导入；已移除上游多余的标签栏，面板更紧凑。
 
-### 鸣谢
+### 3. 设置面板
 
-本站部分内容参考自
+![设置面板](docs/screenshots/03-settings.png)
 
-* [青柠起始页](https://limestart.cn/)
-* [sou2](https://github.com/yeetime/sou2/)
+设置分为「基础设置 / 个性调整 / 其他设置」三组，涵盖主题、壁纸偏好、搜索引擎、搜索建议、跳转方式、时间样式、显秒、显零、农历、12 小时制，以及备份与恢复。
 
-<a title="SSL" target="_blank" href="https://myssl.com/seal/detail?domain=blog.imsyy.top"><img src="https://img.shields.io/badge/MySSL-安全认证-brightgreen"></a>&nbsp;<a title="CDN" target="_blank" href="https://cdnjs.com/"><img src="https://img.shields.io/badge/CDN-Cloudflare-blue"></a>&nbsp;<a title="Copyright" target="_blank" href="https://imsyy.top/"><img src="https://img.shields.io/badge/Copyright%20%C2%A9%202020--2022-%E7%84%A1%E5%90%8D-red"></a>
+---
+
+## 二、核心特性
+
+| 分类 | 特性 |
+| --- | --- |
+| 导航 | 自定义快捷方式、右键编辑 / 删除、书签文件导入导出 |
+| 搜索 | 多引擎切换（含自定义引擎）、百度搜索建议、回车即搜 |
+| 时钟 | 显秒、农历、12/24 小时制、两种时钟样式 |
+| 外观 | 23 张本地壁纸随机、必应每日一图、自定义壁纸 URL、遮罩与高斯模糊、明暗主题 |
+| 数据 | 全部配置存 `localStorage`，支持一键备份恢复，换设备可直接迁移 |
+| 工程 | Vue 3 + Vite 4、PWA 离线缓存、构建产物 gzip 预压缩、零后端依赖 |
+
+---
+
+## 三、相对上游的改动与优化点
+
+| 项目 | 改动 | 原因 |
+| --- | --- | --- |
+| 天气 | 移除天气模块（模板、高德接口调用、设置项、`.env` 中的 Key） | 上游内置的高德 Key 已失效，页面会显示 `N/A N/A ℃ N/A`；移除后主包减少约 60 KB |
+| 搜索引擎 | 默认 Bing → **百度** | 符合国内使用习惯 |
+| 时钟 | 显秒、农历默认开启 | 默认展示的信息更完整 |
+| 占位面板 | 删除「便签」「待办」占位 tab，并去掉整条标签栏 | 两个面板只有占位文案，没有实际功能；只剩一个 tab 时标签栏纯属装饰 |
+| 捷径面板 | 「下载 / 上传」按钮改为 flex 居中；顶部留白 20px → 12px | 按钮原本引用的 `icon-xiazai` / `icon-shangchuan` 在 iconfont sprite 中不存在，左侧始终空出一段，文字被挤偏 |
+| 壁纸 | 默认改为本地图库；随机数按 23 张配置 | 上游默认依赖的第三方壁纸接口已无法解析，每次加载都会弹「壁纸加载失败」 |
+| 依赖布局 | `pnpm-workspace.yaml` 增加 `allowBuilds` 与 `nodeLinker: hoisted` | 适配 pnpm 10/11：构建脚本白名单已从 `package.json` 迁移到 workspace 配置；扁平布局避免符号链接导致的包解析失败 |
+| 本地配置 | 新增 `vite.local.config.js` | 固定 `127.0.0.1:5588`、关闭「启动即开浏览器」、忽略缓存目录的文件监听（避免 `EBUSY` 崩溃） |
+| 脚本 | 新增 `start-dev.ps1` / `build.ps1` / `serve-dist.ps1` | 一键开发 / 构建 / 预览；并把 `TEMP` 指向项目内 `.tmp`，规避 esbuild 临时文件权限问题 |
+| 忽略项 | `.gitignore` 增加 `.pnpm-store`、`.tmp` | 安装缓存与构建临时目录 |
+
+---
+
+## 四、技术栈
+
+- **框架**：Vue 3（`<script setup>`）+ Vite 4
+- **状态**：Pinia + `pinia-plugin-persistedstate`（自动持久化到 `localStorage`）
+- **UI**：naive-ui（弹窗、表单、开关、滑块等）+ 自定义 SCSS
+- **图标**：iconfont（sprite 方式按需引用）
+- **构建**：vite-plugin-pwa（Workbox 预缓存）+ vite-plugin-compression（产出 `.gz`）+ terser
+
+---
+
+## 五、环境要求
+
+- Node.js ≥ 18（建议 20 / 22）
+- pnpm ≥ 10（pnpm 11 已实测可用）
+
+## 六、安装依赖
+
+```bash
+pnpm install
+```
+
+pnpm 10/11 有两个坑，本项目已在配置里处理好：
+
+1. **构建脚本白名单**：pnpm 10 起 `package.json` 的 `pnpm` 字段不再被读取，白名单要写在 `pnpm-workspace.yaml`：
+
+   ```yaml
+   allowBuilds:
+     esbuild: true
+     '@parcel/watcher': true
+     vue-demi: true
+   ```
+
+2. **依赖布局**：默认的符号链接布局在部分环境（Windows + Node 24）下会出现 `Cannot find package 'esbuild'`，因此固定为扁平布局：
+
+   ```yaml
+   nodeLinker: hoisted
+   ```
+
+   > 在受限环境（无法派生子进程）里安装时，可加 `--ignore-scripts`；本项目的 esbuild 二进制来自可选依赖包，不跑生命周期脚本也能正常使用。
+
+## 七、开发与构建
+
+```bash
+# Windows 脚本
+.\start-dev.ps1     # 开发模式 http://127.0.0.1:5588/
+.\build.ps1         # 产物输出到 dist/
+.\serve-dist.ps1    # 用 Python 静态托管 dist（默认 5589）
+
+# 等价的直接命令
+node node_modules/vite/bin/vite.js --config vite.local.config.js
+node node_modules/vite/bin/vite.js build --config vite.local.config.js
+```
+
+`build.ps1` 会把 `TEMP/TMP` 指向项目内的 `.tmp/`，避免 esbuild 在系统临时目录删临时文件时报 `Access is denied`。
+
+## 八、目录结构
+
+```
+.
+├── public/
+│   ├── background/          # 本地壁纸（23 张）
+│   ├── icon/                # 站点图标 / PWA 图标
+│   ├── lib/iconfont.js      # 图标 sprite
+│   └── favicon.ico|.png
+├── src/
+│   ├── assets/              # 默认搜索引擎、默认捷径配置
+│   ├── components/
+│   │   ├── AllFunc/         # 设置面板、盒子面板（捷径）
+│   │   ├── SearchInput/     # 搜索框、引擎切换、搜索建议
+│   │   ├── Cover.vue        # 壁纸层
+│   │   ├── WeatherTime.vue  # 时钟 / 日期 / 农历
+│   │   └── Footer.vue
+│   ├── stores/              # Pinia：站点数据 / 运行状态
+│   ├── style/               # 全局样式与主题变量
+│   └── utils/               # 时间、输入识别、防抖等
+├── docs/screenshots/        # 效果展示截图
+├── .env                     # 站点信息（标题、作者、图标、备案号等）
+├── vite.config.js           # 基础构建配置
+└── vite.local.config.js     # 本地运行配置（端口、host、watch 忽略）
+```
+
+## 九、站点配置
+
+**构建期配置**（改完需重新构建）在根目录 `.env`：
+
+| 变量 | 说明 |
+| --- | --- |
+| `VITE_SITE_TITLE` | 站点标题 |
+| `VITE_SITE_ANTHOR` | 作者 |
+| `VITE_SITE_KEYWORDS` / `VITE_SITE_DES` | SEO 关键词 / 描述 |
+| `VITE_SITE_LOGO` / `VITE_SITE_APPLE_LOGO` | favicon 与 touch icon 路径 |
+| `VITE_SITE_COPYRIGHTLINK` | 页脚版权链接 |
+| `VITE_WELCOME_TEXT` | 进入时的欢迎语 |
+| `VITE_INPUT_TIP` | 搜索框提示词 |
+| `VITE_ICP` | 备案号，不需要留空 |
+
+**运行期配置**：页面上右键 → 设置（搜索引擎、快捷方式、壁纸、遮罩、模糊、时间样式、显秒、农历、12 小时制等），全部存 `localStorage`；「设置 → 备份」可导出 / 导入 JSON。
+
+**默认捷径**：`src/assets/defaultShortCut.json`（数组，含 `id` / `name` / `url`）。
+**壁纸**：`public/background/`，增删图片后同步修改 `src/components/Cover.vue` 里的随机数（当前为 `Math.random() * 23 + 1`）。
+
+## 十、构建产物与部署
+
+| 文件 | 体积 | gzip |
+| --- | --- | --- |
+| `assets/index-*.js` | 675 KB | 199 KB |
+| `assets/index-*.css` | 22 KB | 4 KB |
+| 整站（含 23 张壁纸） | 13.7 MB / 41 个文件 | — |
+
+`dist/` 是纯静态文件，可直接放到 Vercel、Cloudflare Pages、Nginx 或任意静态空间：
+
+- 单页应用，与 history 路由无关，`index.html` 放根路径即可，无需 rewrite 规则
+- 构建带 PWA（`sw.js` + `manifest.webmanifest`），更新后如首屏仍是旧版，`Ctrl + F5` 或清一次站点数据
+- 若用 Nginx，建议开启 `gzip` / `gzip_static`（构建会产出 `.gz`），并给带 hash 的静态资源加长缓存
+
+## 十一、已知问题
+
+- 构建时会输出 `DEPRECATION WARNING [legacy-js-api]`，来自 sass 1.108 与 Vite 4 的旧 JS API，不影响产物；想消掉可把 `sass` 固定到 `1.77.x`。
+- 壁纸设置里的「每日必应」「随机风景」「随机动漫」依赖第三方免费接口，随时可能失效；长期使用建议本地壁纸或自定义 URL。
+- 面板中的「下载 / 上传」按钮原本引用的两个 iconfont 图标（`icon-xiazai`、`icon-shangchuan`）在上游 sprite 中不存在，已移除；如需图标可自行补 symbol 或内联 SVG。
+- 上游仓库已归档，`README` 里挂着的「一言 / 书签 / 备忘」始终未实现。
+
+## 十二、致谢与许可
+
+- 原项目：[imsyy/SNav](https://github.com/imsyy/SNav)（GPL-3.0），本项目在其基础上修改
+- 样式与交互灵感部分来自 [青柠起始页](https://limestart.cn/)
+- 本项目同样采用 **GPL-3.0** 许可，二次分发请保留相同协议与版权声明

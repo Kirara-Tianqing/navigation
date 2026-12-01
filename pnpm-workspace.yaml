@@ -1,0 +1,10 @@
+# pnpm 11：构建脚本白名单只能写在 pnpm-workspace.yaml 的 allowBuilds 里
+# （package.json 的 pnpm 字段与 pnpm 10 的 onlyBuiltDependencies 均已不再被读取）
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': true
+  vue-demi: true
+
+# 本项目是普通单体前端项目（非 monorepo），用扁平 node_modules 更省心：
+# 避免 pnpm 的 junction 级联在 Windows + Node 24 下出现包解析失败
+nodeLinker: hoisted
