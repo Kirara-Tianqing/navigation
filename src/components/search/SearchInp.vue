@@ -59,8 +59,8 @@
 <script setup>
 import { ref } from "vue";
 import { statusStore, setStore } from "@/stores";
-import SearchEngine from "@/components/SearchInput/SearchEngine.vue";
-import Suggestions from "@/components/SearchInput/Suggestions.vue";
+import SearchEngine from "@/components/search/SearchEngine.vue";
+import Suggestions from "@/components/search/Suggestions.vue";
 import defaultEngine from "@/assets/defaultEngine.json";
 
 const set = setStore();

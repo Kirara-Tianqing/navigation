@@ -1,7 +1,7 @@
 ﻿# 启动本地开发服务器（带热更新），地址 http://127.0.0.1:5588/
 # 用法：在 PowerShell 里执行  .\start-dev.ps1
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $root
 
 # 1) 找 Node.js：优先用本机已配置的 node，其次用 DSH 自带的运行时

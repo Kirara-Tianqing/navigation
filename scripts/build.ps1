@@ -1,7 +1,7 @@
 ﻿# 构建生产版本到 dist/（纯静态文件，可直接丢到任意静态服务器）
 # 用法：在 PowerShell 里执行  .\build.ps1
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $root
 
 $node = (Get-Command node -ErrorAction SilentlyContinue).Source

@@ -3,7 +3,7 @@ import { createApp } from "vue";
 import { createPinia } from "pinia";
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 // IconFont
-import SvgIcon from "@/components/SvgIcon.vue";
+import SvgIcon from "@/components/common/SvgIcon.vue";
 // 主组件
 import App from "@/App.vue";
 // 全局样式

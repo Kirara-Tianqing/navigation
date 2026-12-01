@@ -18,8 +18,8 @@
 
 <script setup>
 import { statusStore } from "@/stores";
-import AllBox from "@/components/AllFunc/AllBox.vue";
-import AllSet from "@/components/AllFunc/AllSet.vue";
+import AllBox from "@/components/panel/AllBox.vue";
+import AllSet from "@/components/panel/AllSet.vue";
 
 const status = statusStore();
 </script>

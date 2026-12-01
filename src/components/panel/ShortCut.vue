@@ -135,7 +135,7 @@ import {
 } from "naive-ui";
 import { storeToRefs } from "pinia";
 import { siteStore, setStore } from "@/stores";
-import SvgIcon from "@/components/SvgIcon.vue";
+import SvgIcon from "@/components/common/SvgIcon.vue";
 import identifyInput from "@/utils/identifyInput";
 import { onMounted, onBeforeUnmount } from "vue";
 

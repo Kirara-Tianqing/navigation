@@ -2,7 +2,7 @@
   <!-- 时间与日期 -->
   <div
     :class="[
-      'weather-time',
+      'time-info',
       status.siteStatus,
       status.mainBoxBig && status.siteStatus !== 'normal' && status.siteStatus !== 'focus'
         ? 'hidden'
@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-.weather-time {
+.time-info {
   position: absolute;
   display: flex;
   flex-direction: column;

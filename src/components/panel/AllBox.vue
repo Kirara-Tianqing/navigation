@@ -5,5 +5,5 @@
 </template>
 
 <script setup>
-import ShortCut from "@/components/AllFunc/Box/ShortCut.vue";
+import ShortCut from "@/components/panel/ShortCut.vue";
 </script>

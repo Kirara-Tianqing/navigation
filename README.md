@@ -102,9 +102,9 @@ pnpm 10/11 有两个坑，本项目已在配置里处理好：
 
 ```bash
 # Windows 脚本
-.\start-dev.ps1     # 开发模式 http://127.0.0.1:5588/
-.\build.ps1         # 产物输出到 dist/
-.\serve-dist.ps1    # 用 Python 静态托管 dist（默认 5589）
+.\scripts\start-dev.ps1     # 开发模式 http://127.0.0.1:5588/
+.\scripts\build.ps1         # 产物输出到 dist/
+.\scripts\serve-dist.ps1    # 用 Python 静态托管 dist（默认 5589）
 
 # 等价的直接命令
 node node_modules/vite/bin/vite.js --config vite.local.config.js
@@ -117,26 +117,37 @@ node node_modules/vite/bin/vite.js build --config vite.local.config.js
 
 ```
 .
-├── public/
-│   ├── background/          # 本地壁纸（23 张）
-│   ├── icon/                # 站点图标 / PWA 图标
-│   ├── lib/iconfont.js      # 图标 sprite
+├── docs/screenshots/            # 效果展示截图
+├── public/                      # 静态资源（原样拷贝到产物）
+│   ├── background/              #   本地壁纸（23 张）
+│   ├── icon/                    #   站点图标 / PWA 图标
+│   ├── lib/iconfont.js          #   图标 sprite
 │   └── favicon.ico|.png
-├── src/
-│   ├── assets/              # 默认搜索引擎、默认捷径配置
+├── scripts/                     # 本地辅助脚本
+│   ├── start-dev.ps1            #   启动开发服务器（5588）
+│   ├── build.ps1                #   构建生产包（dist/）
+│   └── serve-dist.ps1           #   静态托管构建产物（5589）
+├── src/                         # 应用源码
+│   ├── api/                     #   接口封装（搜索建议）
+│   ├── assets/                  #   默认搜索引擎、默认捷径配置
 │   ├── components/
-│   │   ├── AllFunc/         # 设置面板、盒子面板（捷径）
-│   │   ├── SearchInput/     # 搜索框、引擎切换、搜索建议
-│   │   ├── Cover.vue        # 壁纸层
-│   │   ├── WeatherTime.vue  # 时钟 / 日期 / 农历
-│   │   └── Footer.vue
-│   ├── stores/              # Pinia：站点数据 / 运行状态
-│   ├── style/               # 全局样式与主题变量
-│   └── utils/               # 时间、输入识别、防抖等
-├── docs/screenshots/        # 效果展示截图
-├── .env                     # 站点信息（标题、作者、图标、备案号等）
-├── vite.config.js           # 基础构建配置
-└── vite.local.config.js     # 本地运行配置（端口、host、watch 忽略）
+│   │   ├── common/              #   通用组件（Provider、SvgIcon）
+│   │   ├── layout/              #   页面骨架（Cover 壁纸、TimeInfo 时钟、Footer 页脚）
+│   │   ├── panel/               #   功能面板（AllFunc 容器、AllSet 设置、AllBox 捷径、ShortCut）
+│   │   └── search/              #   搜索相关（SearchInp、SearchEngine、Suggestions）
+│   ├── stores/                  #   Pinia：站点数据 / 运行状态
+│   ├── style/                   #   全局样式与主题变量
+│   ├── utils/                   #   时间、输入识别、防抖、请求等
+│   ├── App.vue                  #   根组件
+│   └── main.js                  #   入口
+├── index.html                   # HTML 模板（注入 .env 变量）
+├── .env                         # 站点信息（标题、作者、图标、备案号等）
+├── .editorconfig                # 编辑器统一风格
+├── vite.config.js               # 基础构建配置
+├── vite.local.config.js         # 本地运行配置（端口、host、watch 忽略）
+├── package.json / pnpm-lock.yaml
+├── pnpm-workspace.yaml          # pnpm 构建白名单与依赖布局
+└── README.md
 ```
 
 ## 九、站点配置
@@ -157,7 +168,7 @@ node node_modules/vite/bin/vite.js build --config vite.local.config.js
 **运行期配置**：页面上右键 → 设置（搜索引擎、快捷方式、壁纸、遮罩、模糊、时间样式、显秒、农历、12 小时制等），全部存 `localStorage`；「设置 → 备份」可导出 / 导入 JSON。
 
 **默认捷径**：`src/assets/defaultShortCut.json`（数组，含 `id` / `name` / `url`）。
-**壁纸**：`public/background/`，增删图片后同步修改 `src/components/Cover.vue` 里的随机数（当前为 `Math.random() * 23 + 1`）。
+**壁纸**：`public/background/`，增删图片后同步修改 `src/components/layout/Cover.vue` 里的随机数（当前为 `Math.random() * 23 + 1`）。
 
 ## 十、构建产物与部署
 

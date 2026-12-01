@@ -1,7 +1,7 @@
 ﻿# 把已构建的 dist/ 用本地静态服务器跑起来（默认 http://127.0.0.1:5589/）
 # 用法：在 PowerShell 里执行  .\serve-dist.ps1        （先执行 .\build.ps1 生成 dist）
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $dist = Join-Path $root 'dist'
 if (-not (Test-Path $dist)) { throw 'dist 目录不存在，请先执行 .\build.ps1' }
 

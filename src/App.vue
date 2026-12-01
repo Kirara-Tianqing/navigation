@@ -14,7 +14,7 @@
         @contextmenu="mainContextmenu"
         @keydown="mainPressKeyboard"
       >
-        <WeatherTime />
+        <TimeInfo />
         <SearchInp @contextmenu.stop />
         <AllFunc @contextmenu.stop />
         <Footer />
@@ -63,12 +63,12 @@
 import { onMounted, nextTick, watch, ref } from "vue";
 import { statusStore, setStore } from "@/stores";
 import { getGreeting } from "@/utils/timeTools";
-import Provider from "@/components/Provider.vue";
-import Cover from "@/components/Cover.vue";
-import WeatherTime from "@/components/WeatherTime.vue";
-import SearchInp from "@/components/SearchInput/SearchInp.vue";
-import AllFunc from "@/components/AllFunc/AllFunc.vue";
-import Footer from "@/components/Footer.vue";
+import Provider from "@/components/common/Provider.vue";
+import Cover from "@/components/layout/Cover.vue";
+import TimeInfo from "@/components/layout/TimeInfo.vue";
+import SearchInp from "@/components/search/SearchInp.vue";
+import AllFunc from "@/components/panel/AllFunc.vue";
+import Footer from "@/components/layout/Footer.vue";
 
 const set = setStore();
 const status = statusStore();
