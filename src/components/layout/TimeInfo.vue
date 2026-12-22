@@ -20,6 +20,7 @@
         )
       "
     >
+      <img src="/favicon.png" alt="" aria-hidden="true" draggable="false" class="time-paw" />
       <span class="hour">{{ timeData.hour ?? "00" }}</span>
       <span class="separator" :key="set.showSeconds">:</span>
       <span class="minute">{{ timeData.minute ?? "00" }}</span>
@@ -96,11 +97,25 @@ onBeforeUnmount(() => {
     margin-bottom 0.3s;
   z-index: 1;
   .time {
+    position: relative;
+    z-index: 0;
     cursor: pointer;
     font-size: 3rem;
     margin: 6px 0px;
     text-shadow: var(--main-text-shadow);
     transition: transform 0.3s;
+    .time-paw {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: clamp(220px, 20vw, 320px);
+      height: auto;
+      transform: translate(-50%, -50%);
+      opacity: 0.16;
+      pointer-events: none;
+      user-select: none;
+      z-index: -1;
+    }
     .separator {
       opacity: 0.8;
       font-size: 2.8rem;

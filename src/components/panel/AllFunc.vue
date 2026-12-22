@@ -100,12 +100,12 @@ const status = statusStore();
   .all-box {
     overflow: hidden;
     height: 100%;
-    // 面板是固定高度，44px 是给底部「下载/上传」按钮区留的余量
+    // 下载 / 上传按钮已移至「设置 → 其他设置」，快捷方式区域占满整个面板
     :deep(.scrollbar) {
-      max-height: calc(64vh - 44px);
+      max-height: 64vh;
     }
     :deep(.not-shortcut) {
-      min-height: calc(64vh - 44px);
+      min-height: 64vh;
     }
   }
   &.big {

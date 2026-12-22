@@ -26,6 +26,9 @@ const bgUrl = ref(null);
 const imgTimeout = ref(null);
 const emit = defineEmits(["loadComplete"]);
 
+// 随机壁纸接口（返回随机横屏壁纸）
+const RANDOM_BACKGROUND_URL = "https://t.alcy.cc/pc";
+
 // 壁纸随机数
 // 请依据文件夹内的图片个数修改 Math.random() 后面的第一个数字（public/background 现有 23 张）
 const bgRandom = Math.floor(Math.random() * 23 + 1);
@@ -37,16 +40,11 @@ const setBgUrl = () => {
     case 0:
       bgUrl.value = `/background/bg${bgRandom}.jpg`;
       break;
-    case 1: {
-      const isMobile = window.innerWidth < 768;
-      bgUrl.value = `https://api.dujin.org/bing/${isMobile ? "m" : "1920"}.php`;
-      break;
-    }
+    case 1:
     case 2:
-      bgUrl.value = "https://api.aixiaowai.cn/gqapi/gqapi.php";
-      break;
     case 3:
-      bgUrl.value = "https://api.aixiaowai.cn/api/api.php";
+      // 旧版每日必应 / 随机风景 / 随机动漫统一改为 t.alcy.cc 随机壁纸
+      bgUrl.value = `${RANDOM_BACKGROUND_URL}?t=${Date.now()}`;
       break;
     case 4:
       bgUrl.value = set.backgroundCustom;
@@ -123,7 +121,8 @@ onBeforeUnmount(() => {
     top: 0;
     width: 100%;
     height: 100%;
-    background-image: radial-gradient(rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.5) 100%),
+    background-image:
+      radial-gradient(rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.5) 100%),
       radial-gradient(rgba(0, 0, 0, 0) 33%, rgba(0, 0, 0, 0.3) 166%);
   }
 }

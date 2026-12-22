@@ -21,41 +21,17 @@
             <div class="desc">
               <div class="name">
                 <span class="title">壁纸偏好</span>
-                <span class="tip"> 除默认以外的其他选项可能会导致页面载入缓慢 </span>
+                <span class="tip"> 除本地默认外，其他选项需要联网加载壁纸 </span>
               </div>
-              <n-space>
-                <Transition name="fade" mode="out-in">
-                  <n-button
-                    v-if="backgroundType !== 0"
-                    strong
-                    secondary
-                    @click="changeBackground(0, true)"
-                  >
-                    恢复默认
-                  </n-button>
-                </Transition>
-                <n-button strong secondary @click="customCoverModal = true">
-                  <template v-if="backgroundType === 4" #icon>
-                    <SvgIcon iconName="icon-confirm" />
-                  </template>
-                  {{ backgroundType === 4 ? "已开启自定义" : "自定义" }}
-                </n-button>
-              </n-space>
             </div>
-            <n-grid
-              class="cover-selete"
-              responsive="screen"
-              cols="2 s:3 m:4 l:4"
-              :x-gap="16"
-              :y-gap="16"
-            >
+            <n-grid class="cover-selete" responsive="screen" cols="1 s:3" :x-gap="16" :y-gap="16">
               <n-grid-item
-                v-for="(item, index) in backgroundTypeArr"
-                :key="index"
-                :class="index === backgroundType ? 'item check' : 'item'"
-                @click="changeBackground(index)"
+                v-for="item in backgroundTypeArr"
+                :key="item.value"
+                :class="item.value === activeBackgroundType ? 'item check' : 'item'"
+                @click="selectBackground(item.value)"
               >
-                <span class="name" v-html="item.name" />
+                <span class="name">{{ item.name }}</span>
               </n-grid-item>
             </n-grid>
           </n-card>
@@ -186,28 +162,35 @@
             </div>
             <n-button strong secondary @click="resetSite"> 重置 </n-button>
           </n-card>
+          <n-card class="set-item">
+            <div class="name">
+              <span class="title">捷径清空</span>
+              <span class="tip">一键清空已添加的全部快捷方式</span>
+            </div>
+            <n-button strong secondary @click="clearShortcuts"> 清空 </n-button>
+          </n-card>
           <n-h6 prefix="bar"> 备份 </n-h6>
           <n-card class="set-item">
             <div class="name">
-              <span class="title">站点备份</span>
-              <span class="tip">将站点配置及个性化内容进行备份</span>
+              <span class="title">捷径备份</span>
+              <span class="tip">将当前快捷方式下载为浏览器书签文件</span>
             </div>
-            <n-button strong secondary @click="backupSite"> 备份 </n-button>
+            <n-button strong secondary @click="downloadHtmlFile"> 下载 </n-button>
           </n-card>
           <n-h6 prefix="bar"> 恢复 </n-h6>
           <n-card class="set-item">
             <div class="name">
-              <span class="title">数据恢复</span>
-              <span class="tip">将备份的站点内容进行恢复</span>
+              <span class="title">捷径恢复</span>
+              <span class="tip">上传浏览器书签文件并导入其中的快捷方式</span>
             </div>
             <input
-              ref="recoverRef"
+              ref="shortcutFileRef"
               type="file"
               style="display: none"
-              accept=".json"
-              @change="recoverSite"
+              accept=".html,.htm,text/html"
+              @change="uploadHtmlFile"
             />
-            <n-button strong secondary @click="recoverRef?.click()"> 恢复 </n-button>
+            <n-button strong secondary @click="shortcutFileRef?.click()"> 上传 </n-button>
           </n-card>
         </n-scrollbar>
       </n-tab-pane>
@@ -235,7 +218,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { computed, ref, onMounted } from "vue";
 import {
   NH6,
   NTabs,
@@ -255,10 +238,11 @@ import {
   NSlider,
 } from "naive-ui";
 import { storeToRefs } from "pinia";
-import { setStore, statusStore } from "@/stores";
+import { setStore, siteStore, statusStore } from "@/stores";
 import identifyInput from "@/utils/identifyInput";
 
 const set = setStore();
+const site = siteStore();
 const status = statusStore();
 const {
   themeType,
@@ -277,17 +261,22 @@ const {
   urlJumpType,
   timeStyle,
 } = storeToRefs(set);
-const recoverRef = ref(null);
+const { shortcutData } = storeToRefs(site);
+const shortcutFileRef = ref(null);
 const customCoverModal = ref(false);
 const customCoverUrl = ref("");
 
 // 壁纸类别
 const backgroundTypeArr = [
-  { name: "本地默认", tip: "默认壁纸，随机更换" },
-  { name: "每日必应", tip: "必应每日一图，每天更新" },
-  { name: "随机风景", tip: "随机风景图，随机更换" },
-  { name: "随机动漫", tip: "随机二次元图，随机更换" },
+  { name: "本地默认", value: 0 },
+  { name: "随机壁纸", value: 1 },
+  { name: "自定义", value: 4 },
 ];
+
+// 兼容旧版的随机壁纸类别（2 / 3），统一显示为「随机壁纸」
+const activeBackgroundType = computed(() =>
+  backgroundType.value === 0 || backgroundType.value === 4 ? backgroundType.value : 1,
+);
 
 // 主题类别
 const themeTypeOptions = [
@@ -302,22 +291,20 @@ const themeTypeOptions = [
 ];
 
 // 切换壁纸
-const changeBackground = (type, reset = false) => {
-  if (reset) {
-    $dialog.warning({
-      title: "壁纸恢复",
-      content: "确认恢复默认壁纸？若当前为自定义壁纸，你的自定义壁纸将丢失！",
-      positiveText: "恢复",
-      negativeText: "取消",
-      onPositiveClick: () => {
-        backgroundType.value = 0;
-        $message.info("已恢复为默认壁纸，刷新后生效");
-      },
-    });
-    return true;
-  }
+const changeBackground = (type) => {
+  const wallpaper = backgroundTypeArr.find((item) => item.value === type);
+  if (!wallpaper) return;
   backgroundType.value = type;
-  $message.success(`已切换为${backgroundTypeArr[type].name}，刷新后生效`);
+  $message.success(`已切换为${wallpaper.name}，刷新后生效`);
+};
+
+// 选择壁纸偏好
+const selectBackground = (type) => {
+  if (type === 4) {
+    customCoverModal.value = true;
+    return;
+  }
+  changeBackground(type);
 };
 
 // 链接跳转方式
@@ -350,7 +337,7 @@ const setCustomCover = () => {
     backgroundType.value = 4;
     backgroundCustom.value = customCoverUrl.value;
     customCoverModal.value = false;
-    $message.error("已切换为自定义壁纸，刷新后生效");
+    $message.success("已切换为自定义壁纸，刷新后生效");
   } else {
     $message.error("请输入正确的网址");
   }
@@ -373,66 +360,112 @@ const resetSite = () => {
   });
 };
 
-// 站点备份
-const backupSite = () => {
+// 清空快捷方式
+const clearShortcuts = () => {
+  if (!shortcutData.value.length) {
+    $message.info("当前没有可清空的快捷方式");
+    return;
+  }
+  $dialog.warning({
+    title: "清空快捷方式",
+    content: "确认清空已添加的全部快捷方式？此操作将无法恢复！",
+    positiveText: "清空",
+    negativeText: "取消",
+    onPositiveClick: () => {
+      shortcutData.value = [];
+      $message.success("快捷方式已清空");
+    },
+  });
+};
+
+// 将快捷方式下载为浏览器书签文件
+const downloadHtmlFile = () => {
   try {
-    const date = new Date();
-    const dateString = date.toISOString().replace(/[:.]/g, "-");
-    const fileName = `Snavigation_Backup_${dateString}.json`;
-    const jsonData = JSON.stringify(set.$state);
-    const blob = new Blob([jsonData], { type: "application/json" });
+    const escapeHtml = (value) =>
+      String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    let DTinnerStr = "";
+    shortcutData.value.forEach((item) => {
+      DTinnerStr += `<DT><A HREF="${escapeHtml(item.url)}">${escapeHtml(item.name)}</A>\n`;
+    });
+    // 模仿浏览器书签下载后的文件格式
+    const htmlStr = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self'; script-src 'none'; img-src data: *; object-src 'none'"></meta>
+<TITLE>Bookmarks</TITLE>
+<H1>SNav导航文件</H1>
+<DL><p>
+    <DT><H3 ADD_DATE="1716991740" LAST_MODIFIED="1716991740">SNav导航文件</H3>
+    <DL><p>
+${DTinnerStr}    </DL><p>
+</DL>
+`;
+    const blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const aLink = document.createElement("a");
+    aLink.href = url;
+    aLink.download = "SNav导航文件.html";
+    aLink.style.display = "none";
+    document.body.appendChild(aLink);
+    aLink.click();
+    aLink.remove();
     URL.revokeObjectURL(url);
-    // 备份完成
-    $message.success("站点备份成功");
+    $message.success("捷径下载成功");
   } catch (error) {
-    console.error("站点备份失败：", error);
-    $message.error("站点备份失败");
+    console.error("捷径下载失败：", error);
+    $message.error("捷径下载失败");
   }
 };
 
-// 站点恢复
-const recoverSite = async () => {
-  try {
-    const fileInput = recoverRef.value;
-    if (!fileInput?.files.length) {
-      $message.error("请选择要恢复的备份文件");
-      return false;
-    }
-    const file = fileInput.files[0];
-    const jsonData = await file.text();
-    const data = JSON.parse(jsonData);
-    // 恢复数据
-    $dialog.warning({
-      title: "站点恢复",
-      content: "确认使用该恢复文件？你现有的数据以及自定义设置都将被覆盖！",
-      positiveText: "恢复",
-      negativeText: "取消",
-      onPositiveClick: async () => {
-        const isSuccess = await set.recoverSiteData(data);
-        if (isSuccess) {
-          $message.info("站点恢复成功，即将刷新");
-          setTimeout(() => {
-            window.location.reload();
-          }, 1000);
-        } else {
-          $message.error("站点数据恢复失败，请重试");
-        }
-      },
-      onNegativeClick: () => {
-        recoverRef.value.value = null;
-      },
+// 解析浏览器书签文件，将其中不重复的快捷方式导入
+const importBookmarkHtml = (html) => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const anchors = Array.from(doc.querySelectorAll("a"));
+  let nextId =
+    shortcutData.value.reduce((max, item) => {
+      const id = Number(item.id);
+      return Number.isFinite(id) && id > max ? id : max;
+    }, -1) + 1;
+  let addedCount = 0;
+  anchors.forEach((a) => {
+    const name = a.textContent?.trim();
+    const url = a.getAttribute("href")?.trim();
+    if (!name || !url) return;
+    const isDuplicate = shortcutData.value.some((item) => item.name === name || item.url === url);
+    if (isDuplicate) return;
+    shortcutData.value.push({
+      id: nextId++,
+      name,
+      url,
     });
+    addedCount++;
+  });
+  return { total: anchors.length, addedCount };
+};
+
+// 上传并导入浏览器书签文件
+const uploadHtmlFile = async (event) => {
+  const input = event.target;
+  const file = input.files?.[0];
+  if (!file) return;
+  try {
+    const result = importBookmarkHtml(await file.text());
+    if (result.addedCount > 0) {
+      $message.success(`已导入 ${result.addedCount} 个捷径`);
+    } else if (result.total > 0) {
+      $message.info("书签中的快捷方式均已存在");
+    } else {
+      $message.warning("未在文件中找到可导入的快捷方式");
+    }
   } catch (error) {
-    console.error("站点数据恢复失败：", error);
-    $message.error("站点数据恢复失败，请重试");
+    console.error("捷径导入失败：", error);
+    $message.error("捷径导入失败，请检查书签文件");
+  } finally {
+    input.value = "";
   }
 };
 

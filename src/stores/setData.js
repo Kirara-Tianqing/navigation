@@ -3,12 +3,12 @@ import { defineStore } from "pinia";
 const useSetDataStore = defineStore("setData", {
   state: () => {
     return {
-      // 主题类别
-      themeType: "light",
+      // 主题类别（默认深色模式）
+      themeType: "dark",
       // 壁纸类别
-      // 0 本地 / 1 必应 / 2 随机风景 / 3 随机动漫 / 4 自定义
-      // 默认改为 0（本地随机）：上游默认的 2 依赖 api.aixiaowai.cn，该域名已无法解析
-      backgroundType: 0,
+      // 0 本地默认 / 1 随机壁纸（t.alcy.cc/pc，默认） / 4 自定义
+      // 2、3 为旧版随机壁纸类别，加载时统一按随机壁纸处理
+      backgroundType: 1,
       backgroundCustom: "",
       // 壁纸遮罩
       showBackgroundGray: true,
