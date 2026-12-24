@@ -1,8 +1,8 @@
 :root {
-  --body-background-color: #333333;
+  --body-background-color: #2b2630;
   --main-text-color: #ffffff;
   --main-text-grey-color: #eeeeee;
-  --main-text-hover-color: #555555;
+  --main-text-hover-color: #5b4150;
   --main-background-color: #00000040;
   --main-background-light-color: #ffffff30;
   --main-background-hover-color: #ffffff70;
@@ -10,18 +10,34 @@
   --main-notification-background-color: #00000030;
   --main-box-shadow: 0px 0px 10px 0px #00000020;
   --main-text-shadow: 0px 0px 8px #00000066;
+  --cute-pink: #ffb8d2;
+  --cute-pink-strong: #ff9ec3;
+  --cute-pink-soft: rgba(255, 184, 210, 0.18);
+  --cute-pink-border: rgba(255, 205, 225, 0.55);
+  --cute-border: rgba(255, 255, 255, 0.18);
+  --cute-shadow: 0 16px 42px rgba(54, 22, 42, 0.28);
 }
 
 [theme="dark"] {
   --main-text-color: #efefef;
-  --main-background-light-color: #00000030;
-  --main-background-hover-color: #00000040;
+  --main-background-light-color: rgba(48, 36, 52, 0.46);
+  --main-background-hover-color: rgba(80, 52, 74, 0.62);
 }
 
 * {
   margin: 0;
   padding: 0;
-  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cute-pink);
+  outline-offset: 3px;
 }
 
 html,
@@ -30,12 +46,20 @@ body {
   height: 100%;
   background-color: var(--body-background-color);
   overflow: hidden;
-  font-family: "HarmonyOS_Regular", sans-serif;
+  font-family:
+    "HarmonyOS_Regular",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
 }
 
 #app {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
 }
 
 // NButton
@@ -101,12 +125,15 @@ body {
 // NModal
 .n-modal-container {
   .n-modal-mask {
+    background-color: rgba(45, 26, 40, 0.46) !important;
     backdrop-filter: blur(40px);
   }
   // n-dialog
   .n-dialog {
-    border-radius: 8px;
-    box-shadow: none;
+    border: 1px solid var(--cute-border);
+    border-radius: 24px;
+    box-shadow: var(--cute-shadow);
+    backdrop-filter: blur(24px);
     --n-icon-color: var(--main-text-color);
     --n-color: var(--main-background-light-color);
     .n-dialog__title {
@@ -141,17 +168,20 @@ body {
     width: 60vw;
     max-width: 700px;
     min-width: min(24rem, 100vw);
-    border-radius: 8px;
-    box-shadow: none;
+    border: 1px solid var(--cute-border);
+    border-radius: 24px;
+    box-shadow: var(--cute-shadow);
     --n-color-modal: var(--main-background-light-color);
   }
 }
 
 // NDropdown
 .n-dropdown {
-  --n-border-radius: 8px !important;
+  --n-border-radius: 16px !important;
   --n-color: var(--main-background-light-color) !important;
   --n-option-color-hover: var(--main-background-hover-color) !important;
+  border: 1px solid var(--cute-border);
+  box-shadow: var(--cute-shadow);
   backdrop-filter: blur(10px);
 }
 
@@ -263,13 +293,25 @@ body {
 // 文本选中
 ::selection {
   color: var(--main-text-color);
-  background-color: var(--main-text-hover-color);
+  background-color: rgba(255, 184, 210, 0.45);
+}
+
+// 尊重系统“减少动态效果”偏好
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 // 滚动条
 .ps__rail-y {
   .ps__thumb-y {
     right: 0;
-    background-color: var(--main-background-light-color);
+    background-color: rgba(255, 184, 210, 0.5);
   }
 }

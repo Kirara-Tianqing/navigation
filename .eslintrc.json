@@ -13,6 +13,14 @@
     "vue/multi-word-component-names": "off"
   },
   "ignorePatterns": ["node_modules/", "public/", "dist/"],
+  "overrides": [
+    {
+      "files": ["tests/**/*.js"],
+      "env": {
+        "node": true
+      }
+    }
+  ],
   "globals": {
     "$message": true,
     "$dialog": true,

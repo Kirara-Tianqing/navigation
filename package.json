@@ -1,22 +1,27 @@
 {
   "name": "snavigation",
   "private": true,
-  "version": "2.0.0 beta 5",
+  "version": "2.0.0-beta.5",
   "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "prettier --write src/",
-    "lint": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts,.vue --fix"
+    "format": "prettier --write src/ tests/",
+    "format:check": "prettier --check src/ tests/",
+    "lint": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts,.vue --fix",
+    "lint:check": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts,.vue",
+    "test": "node --test",
+    "verify": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts,.vue && prettier --check src/ tests/ && node --test && vite build"
   },
   "dependencies": {
-    "axios": "^1.4.0",
     "fetch-jsonp": "^1.3.0",
     "lunar-calendar": "^0.1.4",
     "pinia": "^2.1.4",
     "pinia-plugin-persistedstate": "^3.2.0",
-    "sass": "^1.64.1",
     "vue": "^3.3.4"
   },
   "devDependencies": {
@@ -25,6 +30,7 @@
     "eslint-plugin-vue": "^9.19.2",
     "naive-ui": "^2.34.4",
     "prettier": "^3.1.0",
+    "sass": "^1.64.1",
     "terser": "^5.19.2",
     "vite": "^4.4.5",
     "vite-plugin-compression": "^0.5.1",

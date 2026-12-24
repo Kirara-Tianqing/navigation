@@ -122,8 +122,8 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     background-image:
-      radial-gradient(rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.5) 100%),
-      radial-gradient(rgba(0, 0, 0, 0) 33%, rgba(0, 0, 0, 0.3) 166%);
+      radial-gradient(rgba(0, 0, 0, 0) 0, rgba(52, 26, 44, 0.52) 100%),
+      radial-gradient(rgba(0, 0, 0, 0) 33%, rgba(46, 22, 40, 0.28) 166%);
   }
 }
 </style>

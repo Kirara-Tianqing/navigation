@@ -57,23 +57,6 @@ const useSetDataStore = defineStore("setData", {
       }
       this.searchEngine = value;
     },
-    // 恢复数据
-    recoverSiteData(data) {
-      let isSuccess = false;
-      try {
-        for (const key in data) {
-          if (Object.hasOwnProperty.call(data, key)) {
-            const item = data[key];
-            this[key] = item;
-          }
-        }
-        isSuccess = true;
-      } catch (error) {
-        console.error("站点数据恢复时处理失败：", error);
-        isSuccess = false;
-      }
-      return isSuccess;
-    },
   },
   // 开启数据持久化
   persist: {

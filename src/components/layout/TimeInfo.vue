@@ -1,24 +1,17 @@
 <template>
   <!-- 时间与日期 -->
   <div
-    :class="[
-      'time-info',
-      status.siteStatus,
-      status.mainBoxBig && status.siteStatus !== 'normal' && status.siteStatus !== 'focus'
-        ? 'hidden'
-        : null,
-      set.showLunar ? 'lunar' : null,
-      set.timeStyle,
-    ]"
+    :class="['time-info', status.siteStatus, set.showLunar ? 'lunar' : null, set.timeStyle]"
     @click.stop
   >
     <div
       class="time"
-      @click.stop="
-        status.setSiteStatus(
-          status.siteStatus !== 'normal' && status.siteStatus !== 'focus' ? 'normal' : 'box',
-        )
-      "
+      role="button"
+      tabindex="0"
+      aria-label="切换快捷方式面板"
+      @click.stop="togglePanel"
+      @keydown.enter.prevent="togglePanel"
+      @keydown.space.prevent="togglePanel"
     >
       <img src="/favicon.png" alt="" aria-hidden="true" draggable="false" class="time-paw" />
       <span class="hour">{{ timeData.hour ?? "00" }}</span>
@@ -47,7 +40,7 @@
 </template>
 
 <script setup>
-import { getCurrentTime } from "@/utils/timeTools";
+import { getCurrentTime, loadLunarCalendar } from "@/utils/timeTools";
 import { ref, onMounted, onBeforeUnmount, watch } from "vue";
 import { statusStore, setStore } from "@/stores";
 
@@ -56,11 +49,55 @@ const status = statusStore();
 
 // 时间数据
 const timeData = ref({});
-const timeInterval = ref(null);
+let timeInterval = null;
+let disposed = false;
+let lunarRequestId = 0;
+
+const togglePanel = () => {
+  status.setSiteStatus(
+    status.siteStatus !== "normal" && status.siteStatus !== "focus" ? "normal" : "box",
+  );
+};
 
 // 更新时间
 const updateTimeData = () => {
-  timeData.value = getCurrentTime(set.showZeroTime, set.use12HourFormat);
+  timeData.value = getCurrentTime(set.showZeroTime, set.use12HourFormat, set.showLunar);
+};
+
+// 对齐到整秒刷新，避免 setInterval 累积漂移
+const getNextTickDelay = () => {
+  const now = Date.now();
+  // 横向样式且开启显秒时才需要每秒刷新，其余情况对齐到分钟即可
+  if (set.timeStyle === "one" && set.showSeconds) return 1000 - (now % 1000) + 5;
+  return 60000 - (now % 60000) + 5;
+};
+
+const scheduleNextTick = () => {
+  clearTimeout(timeInterval);
+  timeInterval = setTimeout(() => {
+    updateTimeData();
+    scheduleNextTick();
+  }, getNextTickDelay());
+};
+
+// 首次开启农历时再加载农历库，加载完成后补一次渲染
+const ensureLunarLoaded = async () => {
+  if (!set.showLunar) return;
+  const requestId = ++lunarRequestId;
+  await loadLunarCalendar();
+  if (disposed || requestId !== lunarRequestId) return;
+  updateTimeData();
+};
+
+// 页面不可见时暂停计时，回来后再刷新
+const handleVisibilityChange = () => {
+  if (document.hidden) {
+    clearTimeout(timeInterval);
+    timeInterval = null;
+  } else {
+    updateTimeData();
+    scheduleNextTick();
+  }
 };
 
 // 监听配置发生改变
@@ -71,13 +108,33 @@ watch(
   },
 );
 
+watch(
+  () => set.showLunar,
+  (showLunar) => {
+    if (showLunar) ensureLunarLoaded();
+    updateTimeData();
+  },
+);
+
+watch(
+  () => [set.showSeconds, set.timeStyle],
+  () => {
+    updateTimeData();
+    if (!document.hidden) scheduleNextTick();
+  },
+);
+
 onMounted(() => {
   updateTimeData();
-  timeInterval.value = setInterval(updateTimeData, 1000);
+  ensureLunarLoaded();
+  if (!document.hidden) scheduleNextTick();
+  document.addEventListener("visibilitychange", handleVisibilityChange);
 });
 
 onBeforeUnmount(() => {
-  clearInterval(timeInterval.value);
+  disposed = true;
+  clearTimeout(timeInterval);
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
 });
 </script>
 
@@ -176,11 +233,6 @@ onBeforeUnmount(() => {
     @media (max-width: 478px) {
       transform: translateY(-32vh);
     }
-  }
-  &.hidden {
-    transform: translateY(-180px);
-    // transform: translateY(-24vh);
-    opacity: 0;
   }
   &.lunar {
     margin-bottom: 50px;

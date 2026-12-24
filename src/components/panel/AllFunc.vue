@@ -1,7 +1,7 @@
 <template>
   <!-- 功能区 -->
   <div
-    :class="status.mainBoxBig ? 'main-box big' : 'main-box'"
+    class="main-box"
     @click.stop
     @contextmenu.stop="
       (e) => {
@@ -17,9 +17,12 @@
 </template>
 
 <script setup>
+import { defineAsyncComponent } from "vue";
 import { statusStore } from "@/stores";
-import AllBox from "@/components/panel/AllBox.vue";
-import AllSet from "@/components/panel/AllSet.vue";
+
+// 设置面板和快捷方式面板体积较大，首次打开时再加载
+const AllBox = defineAsyncComponent(() => import("@/components/panel/AllBox.vue"));
+const AllSet = defineAsyncComponent(() => import("@/components/panel/AllSet.vue"));
 
 const status = statusStore();
 </script>
@@ -31,9 +34,12 @@ const status = statusStore();
   height: 64vh;
   max-width: 1200px;
   background-color: var(--main-background-light-color);
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(28px) saturate(1.15);
   color: var(--main-text-color);
-  border-radius: 8px;
+  border: 1px solid var(--cute-border);
+  border-radius: 28px;
+  box-shadow: var(--cute-shadow);
+  overflow: hidden;
   transition:
     opacity 0.3s,
     transform 0.3s,
@@ -49,11 +55,11 @@ const status = statusStore();
     }
     :deep(.set-item) {
       width: 100%;
-      border-radius: 8px;
+      border-radius: 18px;
       margin-bottom: 12px;
-      border: none;
-      box-shadow: var(--main-box-shadow);
-      --n-color: var(--main-background-light-color);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 24px rgba(40, 18, 34, 0.14);
+      --n-color: rgba(255, 255, 255, 0.07);
       .n-card__content {
         display: flex;
         flex-direction: row;
@@ -78,10 +84,12 @@ const status = statusStore();
           flex-direction: column;
           .title {
             font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
           }
           .tip {
-            font-size: 13px;
-            opacity: 0.8;
+            font-size: 12.5px;
+            opacity: 0.72;
           }
         }
         .set {
@@ -106,13 +114,6 @@ const status = statusStore();
     }
     :deep(.not-shortcut) {
       min-height: 64vh;
-    }
-  }
-  &.big {
-    height: 80%;
-    margin-top: 0 !important;
-    :deep(.scrollbar) {
-      max-height: calc(80vh - 84px);
     }
   }
   @media (max-width: 478px) {

@@ -1,12 +1,79 @@
-import LunarCalendar from "lunar-calendar";
+// 农历库按需加载：只有开启“显示农历”时才下载对应 chunk
+let lunarCalendar = null;
+let lunarLoadPromise = null;
+let cachedLunarDateKey = "";
+let cachedLunarInfo = null;
+
+/**
+ * 动态加载 lunar-calendar；失败时允许下次重试。
+ * @returns {Promise<object | null>}
+ */
+export const loadLunarCalendar = () => {
+  if (lunarCalendar) return Promise.resolve(lunarCalendar);
+  if (!lunarLoadPromise) {
+    lunarLoadPromise = import("lunar-calendar")
+      .then((module) => {
+        lunarCalendar = module.default ?? module;
+        return lunarCalendar;
+      })
+      .catch((error) => {
+        console.error("农历数据加载失败：", error);
+        lunarLoadPromise = null;
+        return null;
+      });
+  }
+  return lunarLoadPromise;
+};
+
+/**
+ * 获取指定日期的农历信息；农历库未加载时返回 null。
+ * 同一天内复用缓存，避免每秒重复计算。
+ * @param {Date} time
+ */
+export const getLunarInfo = (time) => {
+  if (!lunarCalendar) return null;
+  const dateKey = `${time.getFullYear()}-${time.getMonth() + 1}-${time.getDate()}`;
+  if (cachedLunarDateKey === dateKey) return cachedLunarInfo;
+
+  try {
+    const lunar = lunarCalendar.solarToLunar(
+      time.getFullYear(),
+      time.getMonth() + 1,
+      time.getDate(),
+    );
+    cachedLunarDateKey = dateKey;
+    cachedLunarInfo = {
+      data: lunar,
+      year: lunar.lunarYear,
+      month: lunar.lunarMonthName,
+      day: lunar.lunarDayName,
+      GanZhiYear: lunar.GanZhiYear,
+      GanZhiMonth: lunar.GanZhiMonth,
+      GanZhiDay: lunar.GanZhiDay,
+      text: lunar.lunarMonthName + lunar.lunarDayName,
+    };
+    return cachedLunarInfo;
+  } catch (error) {
+    console.error("农历获取出错：" + error);
+    return null;
+  }
+};
 
 /**
  * 获取当前时间
+ * @param {boolean} [ShowZero=true] - 小时不足 10 时是否补 0
+ * @param {boolean} [Use12Hour=false] - 是否使用 12 小时制
+ * @param {boolean} [includeLunar=true] - 是否附带农历（农历库未加载时为 null）
+ * @param {Date} [time=new Date()] - 可注入的时间，便于测试
  * @returns {Object} 时间对象
  */
-export const getCurrentTime = (ShowZero = true, Use12Hour = false) => {
+export const getCurrentTime = (
+  ShowZero = true,
+  Use12Hour = false,
+  includeLunar = true,
+  time = new Date(),
+) => {
   try {
-    const time = new Date();
     // 格式化
     const formatTime = (value) => (value < 10 ? "0" + value : value);
     const format12Hour = (hour) => (hour % 12 === 0 ? 12 : hour % 12);
@@ -26,14 +93,8 @@ export const getCurrentTime = (ShowZero = true, Use12Hour = false) => {
     const second = formatTime(time.getSeconds());
     const weekdayArr = ["日", "一", "二", "三", "四", "五", "六"];
     const weekday = "周" + weekdayArr[time.getDay()];
-    // 获取农历
-    const lunar = LunarCalendar.solarToLunar(
-      time.getFullYear(),
-      time.getMonth() + 1,
-      time.getDate(),
-    );
-    // 返回时间
-    const currentTime = {
+
+    return {
       year,
       month,
       day,
@@ -42,46 +103,10 @@ export const getCurrentTime = (ShowZero = true, Use12Hour = false) => {
       second,
       weekday,
       amPm,
-      lunar: {
-        data: lunar,
-        year: lunar.lunarYear,
-        month: lunar.lunarMonthName,
-        day: lunar.lunarDayName,
-        GanZhiYear: lunar.GanZhiYear,
-        GanZhiMonth: lunar.GanZhiMonth,
-        GanZhiDay: lunar.GanZhiDay,
-        text: lunar.lunarMonthName + lunar.lunarDayName,
-      },
+      lunar: includeLunar ? getLunarInfo(time) : null,
     };
-    return currentTime;
   } catch (error) {
     console.error("时间获取出错：" + error);
     return {};
   }
-};
-
-/**
- * 根据实时时间返回不同的问候语
- * @returns {string} 问候语
- */
-export const getGreeting = () => {
-  const currentTime = new Date();
-  const currentHour = currentTime.getHours();
-  let greeting = "";
-  if (currentHour >= 6 && currentHour < 9) {
-    greeting = "早上好";
-  } else if (currentHour >= 9 && currentHour < 12) {
-    greeting = "上午好";
-  } else if (currentHour >= 12 && currentHour < 18) {
-    greeting = "下午好";
-  } else if (currentHour >= 18 && currentHour < 20) {
-    greeting = "傍晚好";
-  } else if (currentHour >= 20 && currentHour < 24) {
-    greeting = "晚上好";
-  } else if (currentHour >= 4 && currentHour < 6) {
-    greeting = "凌晨好";
-  } else {
-    greeting = "夜深了";
-  }
-  return greeting;
 };

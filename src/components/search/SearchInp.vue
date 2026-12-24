@@ -20,8 +20,14 @@
       "
     />
     <!-- 主搜索框 -->
-    <div class="all" ref="searchAllRef" @animationend="inputAnimationEnd">
-      <div class="engine" title="切换搜索引擎" @click="changeEngine">
+    <div class="all">
+      <button
+        type="button"
+        class="engine"
+        title="切换搜索引擎"
+        aria-label="切换搜索引擎"
+        @click="changeEngine"
+      >
         <Transition name="fade" mode="out-in">
           <SvgIcon
             :iconName="`icon-${
@@ -30,38 +36,53 @@
             :key="set.searchEngine"
           />
         </Transition>
-      </div>
+      </button>
       <input
         class="input"
         id="main-input"
         ref="searchInputRef"
         type="text"
-        label="search"
+        aria-label="搜索"
         title="请输入搜索内容"
-        autocomplete="false"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
         :placeholder="inputTip"
         v-model="status.searchInputValue"
         @focus="status.setSiteStatus('focus')"
         @click.stop="status.setEngineChangeStatus(false)"
         @keydown.stop="pressKeyboard"
       />
-      <div class="go" title="搜索" @click="toSearch(status.searchInputValue)">
+      <button
+        type="button"
+        class="go"
+        title="搜索"
+        aria-label="搜索"
+        @click="toSearch(status.searchInputValue)"
+      >
         <SvgIcon iconName="icon-search" className="search" />
-      </div>
+      </button>
     </div>
     <!-- 搜索引擎切换 -->
     <SearchEngine />
     <!-- 搜索建议 -->
-    <Suggestions ref="suggestionsRef" :keyWord="status.searchInputValue" @toSearch="toSearch" />
+    <Suggestions
+      ref="suggestionsRef"
+      :keyWord="status.searchInputValue"
+      @toSearch="toSearch"
+      @changeInput="status.setSearchInputValue"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import { statusStore, setStore } from "@/stores";
 import SearchEngine from "@/components/search/SearchEngine.vue";
 import Suggestions from "@/components/search/Suggestions.vue";
 import defaultEngine from "@/assets/defaultEngine.json";
+import { normalizeHttpUrl, openUrl } from "@/utils/urlTools";
 
 const set = setStore();
 const status = statusStore();
@@ -70,7 +91,6 @@ const status = statusStore();
 const inputTip = import.meta.env.VITE_INPUT_TIP ?? "想要搜点什么";
 
 // 搜索框数据
-const searchAllRef = ref(null);
 const searchInputRef = ref(null);
 
 // 搜索建议子组件
@@ -90,52 +110,54 @@ const closeSearchInput = (check = false) => {
 
 // 前往搜索
 const toSearch = (val, type = 1) => {
-  const searchValue = val?.trim();
-  // 定义跳转方法
-  const jumpLink = (url) => {
-    if (set.urlJumpType === "href") {
-      window.location.href = url;
-    } else if (set.urlJumpType === "open") {
-      window.open(url, "_blank");
-    }
-  };
+  const searchValue = String(val ?? "").trim();
   // 是否为空
   if (searchValue) {
     const searchFormat = encodeURIComponent(searchValue);
-    console.log("前往搜索：" + searchValue, type);
+    let targetUrl = "";
+    let allowMailto = false;
     switch (type) {
       // 默认搜索
-      case 1:
-        if (set.searchEngine !== "custom") {
-          const engine = defaultEngine[set.searchEngine];
-          jumpLink(engine?.url + searchFormat);
+      case 1: {
+        if (set.searchEngine === "custom") {
+          targetUrl = set.customEngineUrl ? set.customEngineUrl + searchFormat : "";
         } else {
-          jumpLink(set.customEngineUrl + searchFormat);
+          const engine = defaultEngine[set.searchEngine] ?? defaultEngine.baidu;
+          targetUrl = engine.url + searchFormat;
         }
         break;
+      }
       // 快捷翻译
       case 2: {
         const hasTranslation = defaultEngine[set.searchEngine]?.translation;
-        jumpLink(
-          hasTranslation
-            ? hasTranslation + searchFormat
-            : `https://fanyi.baidu.com/#en/zh/${searchFormat}`,
-        );
+        targetUrl = hasTranslation
+          ? hasTranslation + searchFormat
+          : `https://fanyi.baidu.com/#en/zh/${searchFormat}`;
         break;
       }
       // 电子邮件
       case 3:
-        jumpLink(`mailto:${searchFormat}`);
+        targetUrl = `mailto:${searchValue}`;
+        allowMailto = true;
         break;
       // 直接访问
       case 4: {
-        const urlRegex = /^(https?:\/\/)/i;
-        const url = urlRegex.test(searchFormat) ? searchFormat : `//${searchFormat}`;
-        jumpLink(url);
+        targetUrl = normalizeHttpUrl(searchValue);
         break;
       }
       default:
         break;
+    }
+
+    if (!targetUrl) {
+      $message.warning(
+        type === 4 ? "请输入正确的网址" : "当前搜索引擎配置无效，请重新选择搜索引擎",
+      );
+      return;
+    }
+    if (!openUrl(targetUrl, set.urlJumpType, { allowMailto })) {
+      $message.error("链接无效，无法打开");
+      return;
     }
     closeSearchInput(true);
   } else {
@@ -147,22 +169,28 @@ const toSearch = (val, type = 1) => {
   }
 };
 
-// 搜索框动画结束
-const inputAnimationEnd = () => {
-  console.log("搜索框动画结束");
-  // 自动 focus
-  if (set.autoFocus) {
-    status.setSiteStatus("focus");
-    searchInputRef.value?.focus();
-  }
-};
-
 // 键盘事件
 const pressKeyboard = (event) => {
-  // 获取键的键码
-  const keyCode = event.keyCode;
-  // 子组件事件
-  suggestionsRef.value?.keyboardEvents(keyCode, event);
+  // 输入法组字中的回车交给输入法处理，不触发搜索
+  if (event.isComposing) return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    if (status.engineChangeStatus) {
+      status.setEngineChangeStatus(false);
+      return;
+    }
+    closeSearchInput(false);
+    return;
+  }
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    suggestionsRef.value?.keyboardEvents(event);
+    return;
+  }
+  if (event.key === "Enter") {
+    event.preventDefault();
+    toSearch(status.searchInputValue, 1);
+  }
 };
 
 // 更换搜索引擎
@@ -170,6 +198,14 @@ const changeEngine = () => {
   status.setSiteStatus("focus", false);
   status.setEngineChangeStatus(!status.engineChangeStatus);
 };
+
+onMounted(() => {
+  if (!set.autoFocus) return;
+  nextTick(() => {
+    status.setSiteStatus("focus");
+    searchInputRef.value?.focus();
+  });
+});
 </script>
 
 <style lang="scss" scoped>
@@ -235,6 +271,10 @@ const changeEngine = () => {
       justify-content: center;
       height: 100%;
       width: 64px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      font: inherit;
       font-size: 20px;
       border-radius: 30px;
       transition:

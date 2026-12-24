@@ -40,6 +40,7 @@ import { ref } from "vue";
 import { setStore } from "@/stores";
 import { NModal, NButton, NSpace } from "naive-ui";
 import packageJson from "@/../package.json";
+import { openUrl } from "@/utils/urlTools";
 
 const set = setStore();
 
@@ -55,11 +56,7 @@ const aboutSiteModal = ref(false);
 
 // 跳转
 const jumpTo = (url) => {
-  if (set.urlJumpType === "href") {
-    window.location.href = url;
-  } else if (set.urlJumpType === "open") {
-    window.open(url, "_blank");
-  }
+  openUrl(url, set.urlJumpType);
 };
 </script>
 

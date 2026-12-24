@@ -37,7 +37,8 @@ import {
 // 全局主题
 const themeOverrides = {
   common: {
-    fontFamily: "'HarmonyOS_Regular', sans-serif",
+    fontFamily:
+      "'HarmonyOS_Regular', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
     primaryColor: "#ffffff",
     primaryColorHover: "#ffffff70",
     primaryColorSuppl: "#ffffff30",

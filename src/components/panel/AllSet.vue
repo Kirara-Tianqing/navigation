@@ -239,7 +239,14 @@ import {
 } from "naive-ui";
 import { storeToRefs } from "pinia";
 import { setStore, siteStore, statusStore } from "@/stores";
-import identifyInput from "@/utils/identifyInput";
+import {
+  BOOKMARK_FILENAME,
+  MAX_SHORTCUTS,
+  buildBookmarkHtml,
+  parseBookmarkHtml,
+} from "@/utils/bookmarkTools";
+import { clearSiteStorage } from "@/utils/storage";
+import { isHttpUrlInput, normalizeHttpUrl } from "@/utils/urlTools";
 
 const set = setStore();
 const site = siteStore();
@@ -333,9 +340,10 @@ const timeStyleOptions = [
 
 // 自定义壁纸
 const setCustomCover = () => {
-  if (identifyInput(customCoverUrl.value) === "url") {
+  const url = isHttpUrlInput(customCoverUrl.value) ? normalizeHttpUrl(customCoverUrl.value) : "";
+  if (url) {
     backgroundType.value = 4;
-    backgroundCustom.value = customCoverUrl.value;
+    backgroundCustom.value = url;
     customCoverModal.value = false;
     $message.success("已切换为自定义壁纸，刷新后生效");
   } else {
@@ -351,7 +359,7 @@ const resetSite = () => {
     positiveText: "重置",
     negativeText: "取消",
     onPositiveClick: () => {
-      localStorage.clear();
+      clearSiteStorage();
       $message.info("站点重置成功，即将刷新");
       setTimeout(() => {
         window.location.reload();
@@ -381,70 +389,22 @@ const clearShortcuts = () => {
 // 将快捷方式下载为浏览器书签文件
 const downloadHtmlFile = () => {
   try {
-    const escapeHtml = (value) =>
-      String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    let DTinnerStr = "";
-    shortcutData.value.forEach((item) => {
-      DTinnerStr += `<DT><A HREF="${escapeHtml(item.url)}">${escapeHtml(item.name)}</A>\n`;
-    });
-    // 模仿浏览器书签下载后的文件格式
-    const htmlStr = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
-<meta http-equiv="Content-Security-Policy"
-  content="default-src 'self'; script-src 'none'; img-src data: *; object-src 'none'"></meta>
-<TITLE>Bookmarks</TITLE>
-<H1>SNav导航文件</H1>
-<DL><p>
-    <DT><H3 ADD_DATE="1716991740" LAST_MODIFIED="1716991740">SNav导航文件</H3>
-    <DL><p>
-${DTinnerStr}    </DL><p>
-</DL>
-`;
+    const htmlStr = buildBookmarkHtml(shortcutData.value);
     const blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const aLink = document.createElement("a");
     aLink.href = url;
-    aLink.download = "SNav导航文件.html";
+    aLink.download = BOOKMARK_FILENAME;
     aLink.style.display = "none";
     document.body.appendChild(aLink);
     aLink.click();
     aLink.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 0);
     $message.success("捷径下载成功");
   } catch (error) {
     console.error("捷径下载失败：", error);
     $message.error("捷径下载失败");
   }
-};
-
-// 解析浏览器书签文件，将其中不重复的快捷方式导入
-const importBookmarkHtml = (html) => {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const anchors = Array.from(doc.querySelectorAll("a"));
-  let nextId =
-    shortcutData.value.reduce((max, item) => {
-      const id = Number(item.id);
-      return Number.isFinite(id) && id > max ? id : max;
-    }, -1) + 1;
-  let addedCount = 0;
-  anchors.forEach((a) => {
-    const name = a.textContent?.trim();
-    const url = a.getAttribute("href")?.trim();
-    if (!name || !url) return;
-    const isDuplicate = shortcutData.value.some((item) => item.name === name || item.url === url);
-    if (isDuplicate) return;
-    shortcutData.value.push({
-      id: nextId++,
-      name,
-      url,
-    });
-    addedCount++;
-  });
-  return { total: anchors.length, addedCount };
 };
 
 // 上传并导入浏览器书签文件
@@ -453,13 +413,24 @@ const uploadHtmlFile = async (event) => {
   const file = input.files?.[0];
   if (!file) return;
   try {
-    const result = importBookmarkHtml(await file.text());
+    const result = parseBookmarkHtml(await file.text(), shortcutData.value);
     if (result.addedCount > 0) {
-      $message.success(`已导入 ${result.addedCount} 个捷径`);
-    } else if (result.total > 0) {
-      $message.info("书签中的快捷方式均已存在");
-    } else {
+      shortcutData.value.push(...result.added);
+      const extra = [];
+      if (result.skippedCount > 0) extra.push(`跳过 ${result.skippedCount} 个重复或无效项`);
+      if (result.limitedCount > 0)
+        extra.push(`${result.limitedCount} 个超出 ${MAX_SHORTCUTS} 条上限`);
+      $message.success(
+        `已导入 ${result.addedCount} 个捷径${extra.length ? "，" + extra.join("，") : ""}`,
+      );
+    } else if (result.limitedCount > 0) {
+      $message.warning(`快捷方式已达 ${MAX_SHORTCUTS} 条上限，无法继续导入`);
+    } else if (result.skippedCount > 0) {
+      $message.info("书签均为重复项或无效链接");
+    } else if (result.total === 0) {
       $message.warning("未在文件中找到可导入的快捷方式");
+    } else {
+      $message.info("没有可导入的新捷径");
     }
   } catch (error) {
     console.error("捷径导入失败：", error);
@@ -486,28 +457,32 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
-    background-color: var(--main-background-light-color);
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background-color: rgba(255, 255, 255, 0.07);
     transition:
       background-color 0.3s,
-      box-shadow 0.3s;
+      box-shadow 0.3s,
+      border-color 0.3s,
+      transform 0.3s;
     &.check {
-      background-color: var(--main-background-hover-color);
+      border-color: var(--cute-pink-border);
+      background-color: var(--cute-pink-soft);
       &::before {
         content: "";
         position: absolute;
-        border-radius: 12px;
+        border-radius: 20px;
         top: -4px;
         left: -4px;
         right: -4px;
         bottom: -4px;
-        border: 2px solid var(--main-background-hover-color);
+        border: 2px solid var(--cute-pink);
         transition: opacity 0.3s;
       }
     }
     &:hover {
-      background-color: var(--main-background-hover-color);
-      box-shadow: 0 0 0px 2px var(--main-background-hover-color);
+      background-color: rgba(255, 184, 210, 0.16);
+      transform: translateY(-2px);
       &::before {
         opacity: 0;
       }

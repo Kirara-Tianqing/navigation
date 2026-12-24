@@ -7,19 +7,34 @@
             v-for="(item, key) in defaultEngine"
             :key="key"
             :class="['engine', key === set.searchEngine ? 'choose' : null]"
+            role="button"
+            tabindex="0"
             @click="changeSearchEngine(key)"
+            @keydown.enter.prevent="changeSearchEngine(key)"
+            @keydown.space.prevent="changeSearchEngine(key)"
           >
             <SvgIcon :iconName="`icon-${key}`" />
             <span class="name">{{ item.name }}</span>
           </n-grid-item>
           <n-grid-item
             :class="['engine', set.searchEngine === 'custom' ? 'choose' : null]"
+            role="button"
+            tabindex="0"
             @click="customEngineClick"
+            @keydown.enter.prevent="customEngineClick"
+            @keydown.space.prevent="customEngineClick"
           >
             <SvgIcon iconName="icon-custom" />
             <span class="name">自定义</span>
           </n-grid-item>
-          <n-grid-item class="engine" @click="customEngineModal = true">
+          <n-grid-item
+            class="engine"
+            role="button"
+            tabindex="0"
+            @click="customEngineModal = true"
+            @keydown.enter.prevent="customEngineModal = true"
+            @keydown.space.prevent="customEngineModal = true"
+          >
             <SvgIcon iconName="icon-custom" />
             <span class="name">自定义配置</span>
           </n-grid-item>
@@ -140,7 +155,9 @@ const setCustomEngine = () => {
   color: var(--main-text-color);
   background-color: var(--main-background-light-color);
   backdrop-filter: blur(30px) saturate(1.25);
-  border-radius: 16px;
+  border: 1px solid var(--cute-border);
+  border-radius: 24px;
+  box-shadow: var(--cute-shadow);
   box-sizing: border-box;
   z-index: 1;
   .all-engine {
@@ -156,12 +173,15 @@ const setCustomEngine = () => {
       height: 40px;
       padding: 0 16px;
       grid-column: span 1 / span 1;
-      border-radius: 10px;
+      border: 1px solid transparent;
+      border-radius: 16px;
       box-sizing: border-box;
-      background-color: var(--main-background-light-color);
+      background-color: rgba(255, 255, 255, 0.07);
       transition:
         background-color 0.3s,
-        box-shadow 0.3s;
+        box-shadow 0.3s,
+        border-color 0.3s,
+        transform 0.3s;
       .i-icon {
         margin-right: 12px;
       }
@@ -172,22 +192,26 @@ const setCustomEngine = () => {
         white-space: nowrap;
       }
       &.choose {
-        background-color: var(--main-background-hover-color);
+        border-color: var(--cute-pink-border);
+        background-color: var(--cute-pink-soft);
+        .i-icon {
+          color: var(--cute-pink);
+        }
         &::before {
           content: "";
           position: absolute;
-          border-radius: 14px;
+          border-radius: 20px;
           top: -4px;
           left: -4px;
           right: -4px;
           bottom: -4px;
-          border: 2px solid var(--main-background-hover-color);
+          border: 2px solid var(--cute-pink);
           transition: opacity 0.3s;
         }
       }
       &:hover {
-        background-color: var(--main-background-hover-color);
-        box-shadow: 0 0 0px 2px var(--main-background-hover-color);
+        background-color: rgba(255, 184, 210, 0.16);
+        transform: translateY(-2px);
         &::before {
           opacity: 0;
         }

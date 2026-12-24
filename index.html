@@ -13,8 +13,28 @@
   <meta name="author" content="%VITE_SITE_ANTHOR%" />
   <meta name="keywords" content="%VITE_SITE_KEYWORDS%" />
   <meta name="description" content="%VITE_SITE_DES%" />
-  <!-- HarmonyOS Sans -->
-  <link rel="stylesheet" href="https://s1.hdslb.com/bfs/static/jinkela/long/font/regular.css" />
+  <!-- 首帧前恢复主题，避免浅色模式先闪一下深色 -->
+  <script>
+    try {
+      var savedSetData = JSON.parse(localStorage.getItem("setData") || "{}");
+      document.documentElement.setAttribute(
+        "theme",
+        savedSetData.themeType === "light" ? "light" : "dark",
+      );
+    } catch (error) {
+      document.documentElement.setAttribute("theme", "dark");
+    }
+  </script>
+  <!-- HarmonyOS Sans（自托管，按 unicode-range 分包，font-display: swap） -->
+  <link
+    rel="preload"
+    href="/fonts/HarmonyOS_Regular.a1.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  />
+  <link rel="stylesheet" href="/fonts/harmonyos.css" />
+  <link rel="stylesheet" href="/fonts/zcool-kuaile.css" />
   <!-- IE Out -->
   <script>
     if (

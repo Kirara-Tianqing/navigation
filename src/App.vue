@@ -24,21 +24,11 @@
             class="all-controls"
             v-show="status.siteStatus !== 'focus' && status.siteStatus !== 'normal'"
           >
-            <div
-              class="change-status"
-              :title="status.mainBoxBig ? '收起' : '展开'"
-              @click.stop="status.setMainBoxBig(!status.mainBoxBig)"
-            >
-              <Transition name="fade" mode="out-in">
-                <SvgIcon
-                  :iconName="`icon-${status.mainBoxBig ? 'packup' : 'unfold'}`"
-                  :key="status.mainBoxBig ? 'packup' : 'unfold'"
-                />
-              </Transition>
-            </div>
-            <div
+            <button
+              type="button"
               class="change-status"
               :title="status.siteStatus !== 'set' ? '设置' : '首页'"
+              :aria-label="status.siteStatus !== 'set' ? '打开设置' : '返回首页'"
               @click.stop="status.setSiteStatus(status.siteStatus !== 'set' ? 'set' : 'normal')"
             >
               <Transition name="fade" mode="out-in">
@@ -47,24 +37,21 @@
                   :key="status.siteStatus !== 'set' ? 'setting' : 'home'"
                 />
               </Transition>
-            </div>
+            </button>
           </div>
         </Transition>
       </main>
-      <div v-else id="loading">
-        <img src="/favicon.png" alt="logo" class="logo" />
-        <span class="tip">加载中</span>
-      </div>
+      <LoadingScreen v-else />
     </Transition>
   </Provider>
 </template>
 
 <script setup>
-import { onMounted, nextTick, watch, ref } from "vue";
+import { nextTick, ref, watch } from "vue";
 import { statusStore, setStore } from "@/stores";
-import { getGreeting } from "@/utils/timeTools";
 import Provider from "@/components/common/Provider.vue";
 import Cover from "@/components/layout/Cover.vue";
+import LoadingScreen from "@/components/layout/LoadingScreen.vue";
 import TimeInfo from "@/components/layout/TimeInfo.vue";
 import SearchInp from "@/components/search/SearchInp.vue";
 import AllFunc from "@/components/panel/AllFunc.vue";
@@ -74,35 +61,32 @@ const set = setStore();
 const status = statusStore();
 const mainClickable = ref(false);
 
-// 获取配置
-const welcomeText = import.meta.env.VITE_WELCOME_TEXT ?? "欢迎访问本站";
-
 // 鼠标右键
 const mainContextmenu = (event) => {
   event.preventDefault();
   status.setSiteStatus("box");
 };
 
-// 加载完成事件
+// 加载完成事件：沿用原版节奏，主界面动画结束后再允许交互
 const loadComplete = () => {
   nextTick().then(() => {
     mainClickable.value = true;
-    $message.info(getGreeting() + "，" + welcomeText, {
-      showIcon: false,
-      duration: 3000,
-    });
   });
 };
 
 // 全局键盘事件
 const mainPressKeyboard = (event) => {
-  const keyCode = event.keyCode;
-  // 回车
-  if (keyCode === 13) {
-    // focus 元素
-    const mainInput = document.getElementById("main-input");
+  if (event.key === "Escape") {
+    event.preventDefault();
+    status.setEngineChangeStatus(false);
+    status.setSiteStatus("normal");
+    return;
+  }
+  // 只有在 main 自身获得焦点时，回车才聚焦搜索框，避免劫持内部按钮的回车
+  if (event.key === "Enter" && event.target === event.currentTarget) {
+    event.preventDefault();
     status.setSiteStatus("focus");
-    mainInput?.focus();
+    document.getElementById("main-input")?.focus();
   }
 };
 
@@ -117,16 +101,12 @@ const changeThemeType = (val) => {
 watch(
   () => set.themeType,
   (val) => changeThemeType(val),
+  { immediate: true },
 );
-
-onMounted(() => {
-  changeThemeType(set.themeType);
-});
 </script>
 
 <style lang="scss" scoped>
-#main,
-#loading {
+#main {
   position: absolute;
   top: 0;
   left: 0;
@@ -172,7 +152,7 @@ onMounted(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     box-sizing: border-box;
     .change-status {
       cursor: pointer;
@@ -181,7 +161,10 @@ onMounted(() => {
       justify-content: center;
       font-size: 26px;
       padding: 8px;
-      border-radius: 8px;
+      border: none;
+      border-radius: 16px;
+      background: transparent;
+      font-family: inherit;
       color: var(--main-text-color);
       z-index: 1;
       transition:
@@ -191,23 +174,13 @@ onMounted(() => {
       &:hover {
         backdrop-filter: blur(20px);
         background-color: var(--main-background-light-color);
+        color: var(--cute-pink);
+        transform: translateY(-1px);
       }
       &:active {
         transform: scale(0.95);
       }
     }
-  }
-}
-#loading {
-  color: var(--main-text-color);
-  .logo {
-    width: 100px;
-    height: 100px;
-    margin-bottom: 24px;
-    animation: logo-breathe 3s infinite alternate;
-  }
-  .tip {
-    font-size: 20px;
   }
 }
 </style>

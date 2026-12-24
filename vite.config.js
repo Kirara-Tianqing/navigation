@@ -17,10 +17,22 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
+            // 随机壁纸每次 URL 都不同，不进入 Service Worker 缓存
+            urlPattern: /^https:\/\/t\.alcy\.cc\/.*/i,
+            handler: "NetworkOnly",
+          },
+          {
             urlPattern: /(.*?)\.(woff2|woff|ttf)/,
             handler: "CacheFirst",
             options: {
               cacheName: "file-cache",
+              expiration: {
+                maxEntries: 60,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
             },
           },
           {
@@ -28,6 +40,13 @@ export default defineConfig({
             handler: "CacheFirst",
             options: {
               cacheName: "image-cache",
+              expiration: {
+                maxEntries: 40,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
             },
           },
         ],
@@ -35,6 +54,7 @@ export default defineConfig({
       manifest: {
         name: "Snavigation",
         short_name: "Snavigation",
+        lang: "zh-CN",
         description: "一个极致简约的导航页",
         display: "standalone",
         start_url: "/",
@@ -44,6 +64,16 @@ export default defineConfig({
           {
             src: "/icon/logo-144.png",
             sizes: "144x144",
+            type: "image/png",
+          },
+          {
+            src: "/icon/logo-192.png",
+            sizes: "192x192",
+            type: "image/png",
+          },
+          {
+            src: "/icon/logo-512.png",
+            sizes: "512x512",
             type: "image/png",
           },
         ],
