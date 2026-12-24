@@ -206,7 +206,7 @@ pnpm verify          # lint + format + test + build
 `dist/` 是纯静态文件，可直接放到 Vercel、Cloudflare Pages、Nginx 或任意静态空间：
 
 - 单页应用，与 history 路由无关，`index.html` 放根路径即可，无需 rewrite 规则
-- 构建带 PWA（`sw.js` + `manifest.webmanifest`），更新后如首屏仍是旧版，`Ctrl + F5` 或清一次站点数据
+- 构建带 PWA（`sw-v2.js` + 内联注册 + `manifest.webmanifest`）；`sw-v2.js`、`index.html` 等入口文件已设不缓存，避免 CDN 长时间缓存旧 Service Worker。极旧版本首次升级如仍是旧页，`Ctrl + F5` 一次即可切换
 - 若用 Nginx，建议开启 `gzip` / `gzip_static`（构建会产出 `.gz`），并给带 hash 的静态资源加长缓存
 
 ## 十一、已知问题

@@ -11,6 +11,9 @@ export default defineConfig({
     // PWA
     VitePWA({
       registerType: "autoUpdate",
+      // 换文件名绕过 CDN 对旧 /sw.js 的缓存，并内联注册避免 registerSW.js 也被缓存
+      filename: "sw-v2.js",
+      injectRegister: "inline",
       workbox: {
         clientsClaim: true,
         skipWaiting: true,
