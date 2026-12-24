@@ -4,6 +4,8 @@
 
 删除了天气和原作者未完善的书签、备忘板块，在原项目基础上修复了若干已失效的功能点，并做了工程现代化与体验细节打磨。遵循上游 **GPL-3.0** 许可。
 
+> 仓库中的 `.env` 与图标均为通用示例值，不包含任何个人标题、作者或备案信息；个人配置请放在本地 `.env.local`（已被 `.gitignore` 忽略）。
+
 ---
 
 ## 一、效果展示
@@ -65,7 +67,7 @@
 - **快捷方式更稳健**：编辑与新增共用重复校验，导入书签过滤无效/重复链接、名称截断并限制最多 500 条。
 - **重置范围收敛**：只移除本项目自己的 3 个 localStorage key，不再清空整个域名的数据。
 - **按需加载**：设置面板、快捷方式面板、农历库拆为异步 chunk；首屏 JS 约 450 KB（gzip 136 KB，之前约 675 KB / 199 KB）。
-- **本地资源与 PWA**：自托管 HarmonyOS Sans 子集字体；补齐 192/512 图标与中文 manifest；图片/字体缓存设置上限，随机壁纸不进入 Service Worker 缓存。
+- **本地资源与 PWA**：自托管 HarmonyOS Sans 子集字体；补齐 192/512 图标与中文 manifest；图片/字体缓存设置上限，随机壁纸不进入 Service Worker 缓存；Service Worker 入口改为 `sw-v2.js` 并兼容清理旧 `/sw.js` 注册。
 - **体验与无障碍**：首帧前恢复主题避免闪烁、移除全局禁止选中、补充按钮语义/键盘操作/Esc 关闭/reduced-motion、时钟对齐整秒并暂停后台刷新。
 - **工程质量**：清理未使用的 axios / request / domTools 等；补 `.gitignore`、Node 内置测试、`lint:check` / `format:check` 与 GitHub Actions CI。
 
@@ -153,7 +155,7 @@ pnpm verify          # lint + format + test + build
 │   ├── assets/                  #   默认搜索引擎、默认捷径配置
 │   ├── components/
 │   │   ├── common/              #   通用组件（Provider、SvgIcon）
-│   │   ├── layout/              #   页面骨架（Cover 壁纸、TimeInfo 时钟、Footer 页脚）
+│   │   ├── layout/              #   页面骨架（Cover 壁纸、LoadingScreen 加载页、TimeInfo 时钟、Footer 页脚）
 │   │   ├── panel/               #   功能面板（AllFunc 容器、AllSet 设置、AllBox 捷径、ShortCut）
 │   │   └── search/              #   搜索相关（SearchInp、SearchEngine、Suggestions）
 │   ├── stores/                  #   Pinia：站点数据 / 运行状态
@@ -177,6 +179,8 @@ pnpm verify          # lint + format + test + build
 
 **构建期配置**（改完需重新构建）在根目录 `.env`：
 
+> 请不要把个人标题、作者、备案号等隐私信息写进会提交到 Git 的 `.env`；在本地创建 `.env.local` 覆盖同名变量即可（Vite 会自动读取，且该文件已被 `.gitignore` 忽略）。
+
 | 变量                                      | 说明                       |
 | ----------------------------------------- | -------------------------- |
 | `VITE_SITE_TITLE`                         | 站点标题                   |
@@ -196,18 +200,18 @@ pnpm verify          # lint + format + test + build
 
 | 文件                             | 体积                 | gzip   |
 | -------------------------------- | -------------------- | ------ |
-| `assets/index-*.js`（首屏）      | 449 KB               | 136 KB |
-| `assets/index-*.css`             | 19 KB                | 4 KB   |
+| `assets/index-*.js`（首屏）      | 450 KB               | 136 KB |
+| `assets/index-*.css`             | 22 KB                | 5 KB   |
 | 异步：设置面板 `AllSet-*.js`     | 148 KB               | 40 KB  |
 | 异步：快捷方式 `AllBox-*.js`     | 37 KB                | 12 KB  |
 | 异步：农历 `LunarCalendar-*.js`  | 12 KB                | 6 KB   |
-| 整站（含 23 张壁纸与自托管字体） | 18.6 MB / 110 个文件 | —      |
+| 整站（含 23 张壁纸与自托管字体） | 19.7 MB / 205 个文件 | —      |
 
 `dist/` 是纯静态文件，可直接放到 Vercel、Cloudflare Pages、Nginx 或任意静态空间：
 
 - 单页应用，与 history 路由无关，`index.html` 放根路径即可，无需 rewrite 规则
-- 构建带 PWA（`sw-v2.js` + 内联注册 + `manifest.webmanifest`）；`sw-v2.js`、`index.html` 等入口文件已设不缓存，避免 CDN 长时间缓存旧 Service Worker。极旧版本首次升级如仍是旧页，`Ctrl + F5` 一次即可切换
-- 若用 Nginx，建议开启 `gzip` / `gzip_static`（构建会产出 `.gz`），并给带 hash 的静态资源加长缓存
+- 构建带 PWA（`sw-v2.js` + 内联注册 + `manifest.webmanifest`）；`index.html` 会先注销旧 `/sw.js` 再注册 `/sw-v2.js`。部署时请对 `sw-v2.js` 设 `Cache-Control: no-cache, no-store, must-revalidate`，对 `index.html`、`registerSW.js`、`manifest.webmanifest` 设 `no-cache`，不要把 Service Worker 和入口 HTML 纳入 CDN 长缓存；极旧版本首次升级如仍是旧页，`Ctrl + F5` 一次即可切换
+- 若用 Nginx，建议开启 `gzip` / `gzip_static`（构建会产出 `.gz`），并给带 hash 的静态资源加长缓存（注意上面的 `sw-v2.js` / `index.html` 例外）
 
 ## 十一、已知问题
 
