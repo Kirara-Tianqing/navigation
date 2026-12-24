@@ -46,6 +46,35 @@
       "https://support.dmeng.net/upgrade-your-browser.html?referrer=" +
       encodeURIComponent(window.location.href);
   </script>
+  <!-- 先注销旧的 /sw.js，再注册新的 /sw-v2.js，避免切换期间旧 Service Worker 继续接管页面 -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      (async () => {
+        try {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          const legacy = registrations.filter((registration) => {
+            const workers = [
+              registration.active,
+              registration.waiting,
+              registration.installing,
+            ].filter(Boolean);
+            return (
+              workers.length > 0 &&
+              workers.every((worker) => new URL(worker.scriptURL).pathname === "/sw.js")
+            );
+          });
+          await Promise.all(legacy.map((registration) => registration.unregister()));
+        } catch (error) {
+          console.error("清理旧 Service Worker 失败：", error);
+        }
+        try {
+          await navigator.serviceWorker.register("/sw-v2.js", { scope: "/" });
+        } catch (error) {
+          console.error("Service Worker 注册失败：", error);
+        }
+      })();
+    }
+  </script>
 </head>
 
 <body>
